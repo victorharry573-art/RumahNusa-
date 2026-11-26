@@ -2661,7 +2661,7 @@ function submitJourney(){
   setTimeout(function(){
     var prop=$('messagePropertyName'),body=$('messageFirstBody');
     if(prop)prop.value='Vinhomes Grand Residence · '+(flowType==='buy'?'Buy enquiry':'Rent enquiry');
-    if(body)body.value=finalText+'\\n\\nPlease review my request and reply to me here.';
+    if(body)body.value=finalText+'\n\nPlease review my request and reply to me here.';
     if(body)body.dispatchEvent(new Event('input',{bubbles:true}));
     var status=$('messageComposeStatus');if(status)status.textContent=emailNotice+bookingRef+' Choose the Vinhomes agent and tap Send question to agent to deliver your message.';
   },200);
