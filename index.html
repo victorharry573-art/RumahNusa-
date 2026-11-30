@@ -2630,11 +2630,24 @@ function submitJourney(){
   var finalText=$('journeyFinalMessage').value.trim();if(!finalText)return;
   var button=$('apartmentJourneyContinue');button.disabled=true;button.textContent='Saving booking request…';
   var safeDetails={};Object.keys(formData).forEach(function(k){var v=formData[k];if(k==='idUpload'||k==='selfie'||(v&&typeof v==='object'))return;if(v!==undefined&&v!==null&&v!=='')safeDetails[k]=v;});
+  var selectedTower=formData.tower||formData.towerName||formData.building||formData.buildingName||'';
+  if(selectedTower)safeDetails.tower=selectedTower;
+  safeDetails.bedrooms=apartmentConfig.bedrooms+' bedrooms';
+  safeDetails.floor='Floor '+apartmentConfig.floor;
+  safeDetails.apartment=apartmentConfig.title||'Apartment';
+  if(flowType==='rent'){
+    safeDetails.rentalDuration=rentDuration+' year(s)';
+    safeDetails.annualRent=apartmentConfig.annualRent.toLocaleString('en-US')+' VND';
+    safeDetails.totalRent=(apartmentConfig.annualRent*rentDuration).toLocaleString('en-US')+' VND';
+    safeDetails.securityDeposit='20,000,000 VND';
+  }else if(formData.purchaseAmount){
+    safeDetails.purchaseAmount=String(formData.purchaseAmount);
+  }
   var bookingPayload={
     customerName:formData.fullName||'',
     customerEmail:formData.email||'',
     customerPhone:formData.phone||'',
-    propertyName:'Vinhomes Grand Residence — '+(apartmentConfig.title||'Apartment')+' · Floor '+(apartmentConfig.floor||''),
+    propertyName:'Vinhomes Grand Residence'+(selectedTower?' — '+selectedTower:'')+' — '+(apartmentConfig.title||'Apartment')+' · Floor '+(apartmentConfig.floor||''),
     bookingType:flowType,
     bookingDetails:safeDetails
   };
@@ -2654,18 +2667,27 @@ function submitJourney(){
     $('apartmentJourneyStep').appendChild(errorBox);return;
   }
   var emailNotice=confirmation.emailSent
-    ?'Booking confirmation email sent to '+bookingPayload.customerEmail+'.'
-    :'Booking request saved. Email delivery is not active yet; the website message route remains available.';
-  var bookingRef=confirmation.bookingReference?' Booking reference: '+confirmation.bookingReference+'.':'';
-  var nav=document.querySelector('.nav-button[data-section="Message"]');if(nav)nav.click();
-  setTimeout(function(){
-    var prop=$('messagePropertyName'),body=$('messageFirstBody');
-    if(prop)prop.value='Vinhomes Grand Residence · '+(flowType==='buy'?'Buy enquiry':'Rent enquiry');
-    if(body)body.value=finalText+'\n\nPlease review my request and reply to me here.';
-    if(body)body.dispatchEvent(new Event('input',{bubbles:true}));
-    var status=$('messageComposeStatus');if(status)status.textContent=emailNotice+bookingRef+' Choose the Vinhomes agent and tap Send question to agent to deliver your message.';
-  },200);
-  clearSensitiveFiles();closeModal(false);
+    ?'A confirmation email has been sent to '+bookingPayload.customerEmail+'.'
+    :'Your request has been saved. Email delivery is not available yet, but the agent can continue with you through website messages.';
+  var bookingRef=confirmation.bookingReference||'';
+  var towerLine=selectedTower?'<p><strong>Tower:</strong> '+escapeHtml(selectedTower)+'</p>':'';
+  var bookingSummary='<div class="apartment-journey-step-card"><div style="text-align:center;padding:12px 4px 18px"><div style="font-size:42px;line-height:1">✓</div><h3 style="margin:12px 0 6px">Your booking request has been received</h3><p>Thank you for choosing Vinhomes Grand Residence. Your submission has been forwarded to the Vingroup Joint agent, who will get back to you as soon as possible.</p></div><div class="apartment-price-summary"><p><strong>Booking reference:</strong> '+escapeHtml(bookingRef||'Received')+'</p><p><strong>Property:</strong> Vinhomes Grand Residence</p>'+towerLine+'<p><strong>Apartment:</strong> '+escapeHtml(apartmentConfig.title)+'</p><p><strong>Bedrooms:</strong> '+apartmentConfig.bedrooms+'</p><p><strong>Floor:</strong> '+apartmentConfig.floor+'</p><p><strong>Request:</strong> '+(flowType==='buy'?'Purchase enquiry':'Rental request')+'</p></div><p style="margin-top:14px" role="status">'+escapeHtml(emailNotice)+'</p><p>For assistance, email <a href="mailto:reservation.vinhomes.vn@gmail.com">reservation.vinhomes.vn@gmail.com</a>.</p><p style="font-size:13px;color:#687684">This confirms receipt of your request only. It is not a payment receipt or final booking approval. Please wait for the agent to confirm the next steps before making any payment.</p><button type="button" id="bookingContinueMessages" style="width:100%;margin-top:12px">Continue to website messages</button><button type="button" id="bookingFinish" style="width:100%;margin-top:8px">Finish</button></div>';
+  $('apartmentJourneyStep').innerHTML=bookingSummary;
+  $('apartmentJourneyStatus').textContent='Booking request received';
+  $('apartmentJourneyBack').hidden=true;
+  $('apartmentJourneyContinue').hidden=true;
+  $('bookingContinueMessages').addEventListener('click',function(){
+    var nav=document.querySelector('.nav-button[data-section="Message"]');if(nav)nav.click();
+    setTimeout(function(){
+      var prop=$('messagePropertyName'),body=$('messageFirstBody');
+      if(prop)prop.value='Vinhomes Grand Residence · '+(flowType==='buy'?'Buy enquiry':'Rent enquiry');
+      if(body)body.value=finalText+'\n\nBooking reference: '+(bookingRef||'Received')+'\nPlease review my request and reply to me here.';
+      if(body)body.dispatchEvent(new Event('input',{bubbles:true}));
+      var status=$('messageComposeStatus');if(status)status.textContent='Your booking request has been saved. Choose the Vinhomes agent and tap Send question to agent to deliver your message.';
+    },200);
+    clearSensitiveFiles();closeModal(false);
+  });
+  $('bookingFinish').addEventListener('click',function(){clearSensitiveFiles();closeModal(false);});
 };
 }
 function startJourney(type){flowType=type;journey=type;stepIndex=0;formData={};rentDuration=1;$('apartmentJourneyTitle').textContent=type==='buy'?'Buy this apartment':'Rent this apartment';$('apartmentJourneyChoice').hidden=true;$('apartmentJourneyStep').hidden=false;openModal();if(type==='buy'){var c=$('apartmentJourneyChoice');c.hidden=false;c.innerHTML='<h3>Welcome to Vinhomes Grand Residence</h3><p>We’re happy to help you explore this home. Take your time, review each step, and our property team can answer your questions before you make a decision.</p><div class="apartment-price-summary">Pay '+apartmentConfig.purchasePrice.toLocaleString('en-US')+' ₫ to continue your purchase enquiry</div><p>The purchase price appears after you choose Buy. This enquiry does not collect a payment.</p><div class="apartment-journey-buttons"><button type="button" id="apartmentBuyStart">Continue buy your room</button></div>'; $('apartmentJourneyStep').hidden=true;$('apartmentJourneyBack').hidden=true;$('apartmentJourneyContinue').hidden=true;$('apartmentJourneyStatus').textContent='Buy · Welcome';$('apartmentBuyStart').onclick=function(){stepIndex=0;renderStep();};}else{renderStep();}}
